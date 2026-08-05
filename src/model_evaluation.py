@@ -1,12 +1,13 @@
 """
 Stage 5: Model Evaluation
 ----------------------------
-Loads the trained model and test set, computes evaluation metrics,
+Loads the trained model and test set, computes regression evaluation metrics,
 and writes them to metrics.json.
 
 Input:
     model.pkl
     data/features/test.csv
+
 Output:
     metrics.json
 """
@@ -15,11 +16,9 @@ import json
 import joblib
 import pandas as pd
 from sklearn.metrics import (
-    accuracy_score,
-    precision_score,
-    recall_score,
-    f1_score,
-    roc_auc_score,
+    mean_absolute_error,
+    mean_squared_error,
+    r2_score,
 )
 
 
@@ -40,21 +39,23 @@ def evaluate(model, df: pd.DataFrame) -> dict:
     y_test = df["target"]
 
     y_pred = model.predict(X_test)
-    y_proba = model.predict_proba(X_test)[:, 1]
+
+    mse = mean_squared_error(y_test, y_pred)
 
     metrics = {
-        "accuracy": accuracy_score(y_test, y_pred),
-        "precision": precision_score(y_test, y_pred),
-        "recall": recall_score(y_test, y_pred),
-        "f1_score": f1_score(y_test, y_pred),
-        "roc_auc": roc_auc_score(y_test, y_proba),
+        "mae": mean_absolute_error(y_test, y_pred),
+        "mse": mse,
+        "rmse": mse ** 0.5,
+        "r2_score": r2_score(y_test, y_pred),
     }
+
     return metrics
 
 
 def save_metrics(metrics: dict, path: str = "metrics.json") -> None:
     with open(path, "w") as f:
         json.dump(metrics, f, indent=4)
+
     print(f"[model_evaluation] Saved metrics -> {path}")
     print(json.dumps(metrics, indent=4))
 
